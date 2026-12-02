@@ -162,6 +162,10 @@ svg{flex:none}
 
 .chips{display:flex;gap:8px;overflow-x:auto;margin-inline:-16px;padding:2px 16px 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.monthnav{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface2);border-radius:16px;padding:6px}
+.monthnav b{font-size:16px;text-align:center;flex:1}
+.monthnav button{width:44px;height:44px;border-radius:12px;background:var(--surface);color:var(--ink);font-size:22px;font-weight:700;border:0}
+.monthnav button:disabled{opacity:.35}
 .chip.add{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:99px;background:var(--surface2);color:var(--ink);font-weight:600;font-size:14px;border:1px solid transparent;font-variant-numeric:tabular-nums}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
@@ -356,7 +360,7 @@ var METHODS=["Efectivo","Transferencia","Tarjeta","Pix"];
 var brl=function(n){return "R$ "+Number(n).toLocaleString("es-AR",{minimumFractionDigits:0,maximumFractionDigits:2})};
 var mlabel=function(m){return m.method};
 var isBRL=function(){return val("f-cur")==="Reales"};
-var svcRet=null,vcur="ARS",selSids=[],selMv=[],mvOther=false;
+var mo=0,shownMonth="",svcRet=null,vcur="ARS",selSids=[],selMv=[],mvOther=false;
 var selSvcs=function(){return selSids.map(function(i){return svcById(i)}).filter(Boolean)};
 var svcNames=function(m){return m.svcs&&m.svcs.length?m.svcs:String(m.svc||"Otros").split(" + ")};
 var mkMin=function(n){var h=Math.floor(n/60),r=n%60;return (h?h+" h":"")+(h&&r?" ":"")+(r?r+" min":"")};
@@ -664,12 +668,13 @@ function buckets(p){
  }
  return out;
 }
-function chartSVG(bk){
+function chartSVG(bk,hi){
+ if(hi===undefined)hi=bk.length-1;
  var vals=bk.map(function(b){return sumR("in",b.from,b.to)}),mx=Math.max.apply(null,vals.concat([1])),n=bk.length,st=320/n,bw=Math.min(30,st-12);
  var svg='<svg class="chart" viewBox="0 0 320 150" role="img" aria-label="Ingresos por período"><line class="base" x1="0" x2="320" y1="122" y2="122"/>';
  vals.forEach(function(v,i){
   var h=Math.round(v/mx*88),x=st*i+(st-bw)/2,cx=(x+bw/2).toFixed(1);
-  if(v)svg+='<rect class="bar'+(i===n-1?" today":"")+'" x="'+x.toFixed(1)+'" y="'+(122-h)+'" width="'+bw+'" height="'+h+'" rx="6"/><text x="'+cx+'" y="'+(116-h)+'">'+kfmt(v)+'</text>';
+  if(v)svg+='<rect class="bar'+(i===hi?" today":"")+'" x="'+x.toFixed(1)+'" y="'+(122-h)+'" width="'+bw+'" height="'+h+'" rx="6"/><text x="'+cx+'" y="'+(116-h)+'">'+kfmt(v)+'</text>';
   svg+='<text x="'+cx+'" y="140">'+bk[i].label+'</text>';
  });
  return svg+"</svg>";
@@ -684,26 +689,36 @@ function brkRows(g,total,withDot){
  }).join("")+'</div>';
 }
 function curSeg(T,from){
- var oc=vcur==="ARS"?"BRL":"ARS",o=sumR("in",from,T,oc),ob=o>0?'<p class="sub" style="margin:2px 2px 0">También cobraste '+fm(o,oc)+' en '+(oc==="BRL"?"reales":"pesos")+' en este período.</p>':'';
+ var oc=vcur==="ARS"?"BRL":"ARS",o=sumR("in",from,T,oc),ob=o>0?'<p class="sub" style="margin:2px 2px 0">También cobraste '+fm(o,oc)+' en '+(oc==="BRL"?"reales":"pesos")+' en este mes.</p>':'';
  return '<div class="segb" role="group" aria-label="Moneda"><button data-act="vcur" data-c="ARS" aria-pressed="'+(vcur==="ARS")+'">Pesos ($)</button><button data-act="vcur" data-c="BRL" aria-pressed="'+(vcur==="BRL")+'">Reales (R$)</button></div>'+ob;
 }
+var monthName=function(d){var t=d.toLocaleDateString("es-AR",{month:"long",year:"numeric"}).replace(" de "," ");return t.charAt(0).toUpperCase()+t.slice(1)};
+function monthBounds(off){var n=new Date(),b=new Date(n.getFullYear(),n.getMonth()+off,1),e=new Date(n.getFullYear(),n.getMonth()+off+1,0);return {d:b,from:iso(b),to:iso(e),last:e.getDate()}}
+function monthBuckets(mb){var out=[],ym=mb.from.slice(0,8);for(var st=1;st<=mb.last;st+=7){var en=Math.min(st+6,mb.last);out.push({from:ym+pad(st),to:ym+pad(en),label:st===en?String(st):st+"–"+en})}return out}
+function monthList(){
+ var rows=[];for(var o=0;o>-6;o--){var m=monthBounds(o);rows.push('<button class="row" data-act="mo" data-o="'+o+'"><span class="who"><b>'+esc(monthName(m.d))+'</b></span><span class="amt in">'+fm(sumR("in",m.from,m.to),vcur)+'</span></button>')}
+ return '<div class="list">'+rows.join("")+'</div>';
+}
 function vCaja(){
- var T=T0(),from=addDays(T,-(per-1)),pt=addDays(from,-1),pf=addDays(from,-per);
+ if(mo>0)mo=0;
+ var mb=monthBounds(mo),from=mb.from,T=mb.to,pm=monthBounds(mo-1),pf=pm.from,pt=pm.to;shownMonth=monthBounds(0).from;
  var inc=S.moves.filter(function(m){return m.type==="in"&&m.date>=from&&m.date<=T&&mc(m)===vcur});
  var ti=inc.reduce(function(s,m){return s+m.amount},0),to=sumR("out",from,T),prev=sumR("in",pf,pt);
  var chg=prev>0?Math.round((ti-prev)/prev*100):null,avg=inc.length?ti/inc.length:0;
- var title={7:"Últimos 7 días",30:"Últimos 30 días",90:"Últimos 3 meses"}[per];
- var seg='<div class="segb" role="group" aria-label="Período">'+[7,30,90].map(function(p){return '<button data-act="per" data-p="'+p+'" aria-pressed="'+(p===per)+'">'+({7:"7 días",30:"30 días",90:"3 meses"})[p]+'</button>'}).join("")+'</div>';
- var recent=S.moves.filter(function(m){return m.date>=from&&m.date<=T}).sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,40);
- return '<div class="stack"><div class="actions2"><button class="btn primary" data-act="new-move">'+ic("plus",18)+'Registrar ingreso</button><button class="btn soft" data-act="new-expense">'+ic("wallet",18)+'Registrar gasto</button></div>'+seg+curSeg(T,from)+
-  '<section class="income"><div><p class="eyebrow">Ingresos · '+title+'</p><div class="num">'+fm(ti,vcur)+'</div></div><div class="meta">'+(chg===null?'':'<span class="chg'+(chg<0?" neg":"")+'">'+(chg>=0?"+":"")+chg+'% vs. período anterior</span>')+'<span>'+inc.length+(inc.length===1?" cobro":" cobros")+'</span></div>'+
+ var title=monthName(mb.d);
+ var nav='<div class="monthnav"><button data-act="mo" data-o="'+(mo-1)+'" aria-label="Mes anterior">‹</button><b>'+esc(title)+(mo===0?' · este mes':'')+'</b><button data-act="mo" data-o="'+(mo+1)+'" aria-label="Mes siguiente"'+(mo>=0?' disabled':'')+'>›</button></div>';
+ var bks=monthBuckets(mb),td=T0(),hi=-1;bks.forEach(function(k,i){if(td>=k.from&&td<=k.to)hi=i});
+ var recent=S.moves.filter(function(m){return m.date>=from&&m.date<=T}).sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,100);
+ return '<div class="stack"><div class="actions2"><button class="btn primary" data-act="new-move">'+ic("plus",18)+'Registrar ingreso</button><button class="btn soft" data-act="new-expense">'+ic("wallet",18)+'Registrar gasto</button></div>'+nav+curSeg(T,from)+
+  '<section class="income"><div><p class="eyebrow">Facturado · '+esc(title)+'</p><div class="num">'+fm(ti,vcur)+'</div></div><div class="meta">'+(chg===null?'':'<span class="chg'+(chg<0?" neg":"")+'">'+(chg>=0?"+":"")+chg+'% vs. '+esc(monthName(pm.d).split(" ")[0].toLowerCase())+'</span>')+'<span>'+inc.length+(inc.length===1?" cobro":" cobros")+'</span></div>'+
   '<div class="two"><div><small>Gastos</small><b>'+fm(to,vcur)+'</b></div><div><small>Ganancia neta</small><b>'+fm(ti-to,vcur)+'</b></div><div><small>Ticket promedio</small><b>'+fm(avg,vcur)+'</b></div></div></section>'+
-  '<section class="sec"><div class="sec-h"><h2>Evolución</h2></div><div class="card" style="padding:14px 12px 6px">'+chartSVG(buckets(per))+'</div></section>'+
+  '<section class="sec"><div class="sec-h"><h2>Por semana</h2></div><div class="card" style="padding:14px 12px 6px">'+chartSVG(bks,hi)+'</div></section>'+
+  '<section class="sec"><div class="sec-h"><h2>Facturación por mes</h2></div>'+monthList()+'</section>'+
   '<section class="sec"><div class="sec-h"><h2>Qué servicio deja más</h2></div>'+brkRows(groupSvc(inc),ti,true)+'</section>'+
   '<section class="sec"><div class="sec-h"><h2>Cómo te pagan</h2></div>'+brkRows(groupSum(inc,function(m){return m.method}),ti,false)+'</section>'+
   '<section class="sec"><div class="sec-h"><h2>Movimientos</h2></div>'+(recent.length?'<div class="list">'+recent.map(function(m){
    return '<button class="row" data-act="move" data-id="'+m.id+'"><span class="who"><b>'+esc(m.concept)+'</b><small>'+esc(parse(m.date).toLocaleDateString("es-AR",{day:"numeric",month:"short"}))+' · '+esc(mlabel(m))+'</small></span><span class="amt '+m.type+'">'+(m.type==="in"?"+":"−")+fmv(m)+'</span></button>';
-  }).join("")+'</div>':'<div class="card empty">No hay movimientos en este período.</div>')+'</section></div>';
+  }).join("")+'</div>':'<div class="card empty">No hay movimientos en este mes.</div>')+'</section></div>';
 }
 function incomeCard(){
  var T=T0(),d=parse(T),ms=iso(new Date(d.getFullYear(),d.getMonth(),1)),pms=iso(new Date(d.getFullYear(),d.getMonth()-1,1)),pme=iso(new Date(d.getFullYear(),d.getMonth(),0));
@@ -1176,6 +1191,7 @@ function act(a,d,el){
   case "reveal":x=document.getElementById(d.target);if(x){x.hidden=!x.hidden;if(!x.hidden)x.scrollIntoView({block:"nearest"})}break;
   case "settings":sheetSettings();break;
   case "per":per=Number(d.p);render();break;
+  case "mo":mo=Math.min(0,Number(d.o));render();window.scrollTo(0,0);break;
   case "go-caja":tab="caja";render();window.scrollTo(0,0);break;
   case "new-expense":sheetMove(null,"out");break;
   case "reset-ask":sheetSettings();x=document.getElementById("delbox");if(x)x.hidden=false;break;
@@ -1272,7 +1288,7 @@ document.addEventListener("visibilitychange",function(){
  if(S.settings.pin&&hiddenAt&&Date.now()-hiddenAt>60000&&$("#lock").hidden){lockShow();return}
  if($("#sheet").hidden&&$("#lock").hidden)render();
 });
-setInterval(function(){if($("#sheet").hidden&&tab==="hoy")render()},60000);
+setInterval(function(){if($("#sheet").hidden&&(tab==="hoy"||(tab==="caja"&&shownMonth&&monthBounds(0).from!==shownMonth)))render()},60000);
 
 var swReload=false;
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
