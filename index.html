@@ -581,7 +581,7 @@ function seasonFor(dt){var m=dt.getMonth()+1,d=dt.getDate();for(var i=0;i<SEASON
 var curSeason=null,curFx="";
 function applySeason(){
  var q=(location.search.match(/[?&]tema=([a-z]+)/)||[])[1],sn=q==="ninguno"?null:(q?SEASONS.filter(function(x){return x.id===q})[0]:seasonFor(nowDate()));
- var bd=isBirthday(),fx=bd?"confetti":(sn&&sn.fx)||"";
+ var bd=isBirthday();if(bd)sn=null;var fx=bd?"confetti":(sn&&sn.fx)||"";
  var id=(sn?sn.id:"")+(bd?"+bd":"");if(((curSeason?curSeason.id:"")+(curFx==="bd"?"+bd":""))===id)return;curSeason=sn||null;curFx=bd?"bd":"";
  var h=document.documentElement,b=document.body;
  if(sn){h.setAttribute("data-season",sn.id);b.classList.add("season-on");b.style.setProperty("--garland",sn.garland)}
