@@ -315,6 +315,21 @@ label.rowwa{cursor:pointer}
 #snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 4px rgba(120,120,140,.35);animation:fall linear infinite}
 @keyframes fall{to{transform:translate3d(var(--dx,20px),105vh,0)}}
 @media (prefers-reduced-motion: reduce){#snow{display:none}}
+
+#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:#fff;background:var(--sp-bg,linear-gradient(150deg,#d94a8c,#7b2f9e));animation:spIn .5s ease both;cursor:pointer;overflow:hidden}
+#splash.out{animation:spOut .5s ease both;pointer-events:none}
+#splash .sp-e{font-size:92px;line-height:1;animation:spPop 1s cubic-bezier(.2,1.4,.4,1) .15s both,spFloat 3s ease-in-out 1.2s infinite}
+#splash h2{font-family:inherit;font-size:30px;line-height:1.15;margin:20px 0 8px;font-weight:700;animation:spUp .7s ease .5s both;text-shadow:0 2px 14px rgba(0,0,0,.18)}
+#splash p{font-size:16px;opacity:.92;margin:0;animation:spUp .7s ease .8s both}
+#splash small{position:absolute;bottom:34px;font-size:13px;opacity:.75;animation:spUp .7s ease 1.6s both}
+#splash i.sp{position:absolute;pointer-events:none;animation:spTw 2.4s ease-in-out infinite;color:#fff}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+@keyframes spOut{to{opacity:0;transform:scale(1.04)}}
+@keyframes spPop{from{opacity:0;transform:scale(.2) rotate(-20deg)}to{opacity:1;transform:none}}
+@keyframes spFloat{50%{transform:translateY(-10px)}}
+@keyframes spUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes spTw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){#splash *{animation:none!important}#splash h2,#splash p,#splash small,#splash .sp-e{opacity:1}}
 </style>
 </head>
 <body>
@@ -570,8 +585,22 @@ function applySeason(){
  if(ic)ic.href=si||"icons/icon-192.png";if(at)at.href=si||"icons/apple-touch-icon.png";
  document.querySelectorAll('meta[name="theme-color"][media*="light"]').forEach(function(m){m.content=sn?sn.theme:"#a8435c"});
 }
+var SPLASH_E={navidad:"🎄",anonuevo:"🎆",carnaval:"🎭",sanvalentin:"💝",mujer:"💜",pascua:"🐣",maes:"🌸",namorados:"💘",halloween:"🎃",blackfriday:"🏷️"};
+var SPLASH_BG={navidad:"linear-gradient(150deg,#c93d52,#8e1e34)",anonuevo:"linear-gradient(150deg,#2b3f7a,#16224d)",carnaval:"linear-gradient(150deg,#8d3cc9,#e2487e)",sanvalentin:"linear-gradient(150deg,#e04372,#a31650)",mujer:"linear-gradient(150deg,#8a4cb8,#5b2a85)",pascua:"linear-gradient(150deg,#4cb5a4,#2e8a85)",maes:"linear-gradient(150deg,#d44a9b,#962a70)",namorados:"linear-gradient(150deg,#e04372,#a31650)",halloween:"linear-gradient(150deg,#3a2155,#1b0f2b)",blackfriday:"linear-gradient(150deg,#5a47d1,#33258a)"};
+function showSplash(){
+ var bd=isBirthday(),sn=curSeason;if(!bd&&!sn)return;
+ var n=nowDate(),key=n.getFullYear()+"-"+n.getMonth()+"-"+n.getDate()+(sn?sn.id:"");
+ if(!bd){try{if(localStorage.getItem("studioJessy.splash")===key)return;localStorage.setItem("studioJessy.splash",key)}catch(e){}}
+ var el=document.createElement("div");el.id="splash";
+ var e=bd?"🎂":SPLASH_E[sn.id],t=bd?"¡Feliz cumple, Jessy!":sn.greet,sub=bd?"Que tengas un día mágico ✨":"Tu estudio, con todo el cariño";
+ el.style.setProperty("--sp-bg",bd?"linear-gradient(150deg,#e85d9f,#7b2f9e)":SPLASH_BG[sn.id]);
+ var sp="";for(var i=0;i<14;i++){sp+='<i class="sp" style="left:'+(Math.random()*92)+'%;top:'+(Math.random()*88)+'%;font-size:'+(10+Math.random()*16)+'px;animation-delay:'+(Math.random()*2.4)+'s">'+(i%3?"✦":"✨")+'</i>'}
+ el.innerHTML=sp+'<div class="sp-e">'+e+'</div><h2>'+esc(t)+'</h2><p>'+sub+'</p><small>Tocá para entrar</small>';
+ var done=false;function close(){if(done)return;done=true;el.classList.add("out");setTimeout(function(){el.remove()},500)}
+ el.addEventListener("click",close);document.body.appendChild(el);setTimeout(close,bd?7000:4500);
+}
 function headHTML(){
- var t=tab==="hoy"?'<p class="eyebrow">'+(isBirthday()?'🎂 ¡Feliz cumple, Jessy! · ':(curSeason?esc(curSeason.greet)+' · ':''))+esc(cap(dayLabel(T0())))+'</p><h1>Hola, Jessy'+(curSeason?curSeason.deco:'')+'</h1>'
+ var t=tab==="hoy"?'<p class="eyebrow">'+(isBirthday()?'🎂 ¡Feliz cumple! · ':(curSeason?esc(curSeason.greet)+' · ':''))+esc(cap(dayLabel(T0())))+'</p><h1>Hola, Jessy'+(curSeason?curSeason.deco:'')+'</h1>'
   :'<p class="eyebrow">'+esc(studioName())+'</p><h1>'+({agenda:"Agenda",clientas:"Clientes",servicios:"Servicios",caja:"Ingresos"})[tab]+'</h1>';
  return '<div>'+t+'</div><button class="iconbtn" data-act="settings" aria-label="Ajustes">'+ic("gear")+'</button>';
 }
@@ -1371,6 +1400,7 @@ S=load();
 render();
 lockShow();
 birthdayPrompt();
+showSplash();
 })();
 </script>
 </body>
