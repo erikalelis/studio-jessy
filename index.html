@@ -298,6 +298,23 @@ label.rowwa{cursor:pointer}
   .sheet{align-items:center}
   .panel{border-radius:26px;max-height:88%}
 }
+
+/* ===== Temas de temporada ===== */
+:root[data-season="navidad"]{--accent:#b3263a;--accent2:#1f6b45;--accent-soft:#fbe4e7;--bg:#fbf6f2;--surface2:#f6ece8;--line:#ecdcd8;
+  --rose-bg:linear-gradient(150deg,#fdeceb 0%,#f6d5d9 100%);--rose-ink:#6e1d2b;--rose-line:rgba(110,29,43,.16);--rose-soft:rgba(179,38,58,.12);
+  --hero-bg:linear-gradient(150deg,#c93d52 0%,#8e1e34 100%);--cat1:#c23b50;--cat2:#2f7d56;--cat3:#c78414;--cat4:#4a78b8}
+@media (prefers-color-scheme: dark){:root[data-season="navidad"]{--accent:#f08a9a;--accent-soft:#45232b;--accent2:#6fcf9b;--bg:#1a1416;--surface:#261d20;--surface2:#33262a;
+  --rose-bg:linear-gradient(150deg,#4a2530 0%,#3a1f28 100%);--rose-ink:#ffe3e8;--hero-bg:linear-gradient(150deg,#a82c45 0%,#781d33 100%);--cat1:#f07f93;--cat2:#6fd0a0;--cat3:#f0be5c;--cat4:#8db5ee}}
+.season-on #app{padding-top:20px}
+.season-on body::before,body.season-on::before{content:"";position:fixed;left:0;right:0;top:0;height:30px;z-index:40;pointer-events:none;background-repeat:repeat-x;background-size:120px 30px;background-image:var(--garland)}
+.season-on .hero{position:relative;overflow:hidden}
+.season-on .hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 12% 22%,rgba(255,255,255,.55) 0 2px,transparent 3px),radial-gradient(circle at 78% 14%,rgba(255,255,255,.5) 0 3px,transparent 4px),radial-gradient(circle at 90% 60%,rgba(255,255,255,.4) 0 2px,transparent 3px),radial-gradient(circle at 55% 85%,rgba(255,255,255,.45) 0 2px,transparent 3px),radial-gradient(circle at 30% 70%,rgba(255,255,255,.3) 0 3px,transparent 4px),radial-gradient(circle at 66% 40%,rgba(255,255,255,.3) 0 2px,transparent 3px)}
+.season-on .hero>*{position:relative}
+.sdeco{display:inline-block;vertical-align:-4px;margin-left:6px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+#snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 4px rgba(120,120,140,.35);animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx,20px),105vh,0)}}
+@media (prefers-reduced-motion: reduce){#snow{display:none}}
 </style>
 </head>
 <body>
@@ -510,8 +527,29 @@ function cat(n){n=String(n).toLowerCase();if(n.indexOf("manicure")>-1)return "ca
 function rowHTML(a){
  return '<button class="row'+(a.status==="cancelled"?" off":"")+'" data-act="appt" data-id="'+a.id+'"><span class="t">'+a.time+'</span><span class="who"><b>'+esc(nm(a))+'</b><small><i class="dot '+cat(a.service)+'"></i>'+esc(a.service)+pkgHint(a)+'</small></span>'+pillA(a)+'</button>';
 }
+
+/* ===== Temporadas: el tema cambia solo según la fecha ===== */
+var GARLAND_NAV="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='30' viewBox='0 0 120 30'%3E%3Cpath d='M0 3 Q15 13 30 3 T60 3 T90 3 T120 3' fill='none' stroke='%23325a45' stroke-width='2'/%3E%3Cg%3E%3Ccircle cx='15' cy='12' r='5' fill='%23e23447'/%3E%3Ccircle cx='45' cy='12' r='5' fill='%23ffc94d'/%3E%3Ccircle cx='75' cy='12' r='5' fill='%2339a56f'/%3E%3Ccircle cx='105' cy='12' r='5' fill='%234f8fe0'/%3E%3C/g%3E%3Cg fill='%23fff' opacity='.55'%3E%3Ccircle cx='13.5' cy='10.5' r='1.5'/%3E%3Ccircle cx='43.5' cy='10.5' r='1.5'/%3E%3Ccircle cx='73.5' cy='10.5' r='1.5'/%3E%3Ccircle cx='103.5' cy='10.5' r='1.5'/%3E%3C/g%3E%3C/svg%3E\")";
+var TREE_SVG='<svg class="sdeco" width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 2 L21 11 H17 L23 19 H15 V25 H11 V19 H3 L9 11 H5 Z" fill="#2f8a5b"/><circle cx="13" cy="2.5" r="2.5" fill="#ffc94d"/><circle cx="9" cy="14" r="1.5" fill="#e23447"/><circle cx="16" cy="17" r="1.5" fill="#ffc94d"/><circle cx="12" cy="9" r="1.2" fill="#e23447"/></svg>';
+var SEASONS=[
+ {id:"navidad",name:"Navidad",garland:GARLAND_NAV,snow:true,deco:TREE_SVG,greet:"Felices fiestas",icon:"icons/season-navidad-180.png",theme:"#b3263a",test:function(m,d){return (m===12&&d>=1)||(m===1&&d<=6)}}
+];
+function seasonFor(dt){var m=dt.getMonth()+1,d=dt.getDate();for(var i=0;i<SEASONS.length;i++)if(SEASONS[i].test(m,d,dt))return SEASONS[i];return null}
+var curSeason=null;
+function applySeason(){
+ var q=(location.search.match(/[?&]tema=([a-z]+)/)||[])[1],sn=q==="ninguno"?null:(q?SEASONS.filter(function(x){return x.id===q})[0]:seasonFor(new Date()));
+ var id=sn?sn.id:"";if((curSeason?curSeason.id:"")===id)return;curSeason=sn||null;
+ var h=document.documentElement,b=document.body;
+ if(sn){h.setAttribute("data-season",sn.id);b.classList.add("season-on");b.style.setProperty("--garland",sn.garland)}
+ else{h.removeAttribute("data-season");b.classList.remove("season-on");b.style.removeProperty("--garland")}
+ var old=document.getElementById("snow");if(old)old.remove();
+ if(sn&&sn.snow){var w=document.createElement("div");w.id="snow";w.setAttribute("aria-hidden","true");for(var i=0;i<22;i++){var f=document.createElement("i"),z=2+Math.random()*4;f.style.cssText="left:"+(Math.random()*100)+"%;width:"+z+"px;height:"+z+"px;animation-duration:"+(9+Math.random()*10)+"s;animation-delay:-"+(Math.random()*16)+"s;--dx:"+(Math.random()*60-30)+"px;opacity:"+(.5+Math.random()*.45);w.appendChild(f)}b.appendChild(w)}
+ var ic=document.querySelector('link[rel="icon"]'),at=document.querySelector('link[rel="apple-touch-icon"]');
+ if(ic)ic.href=sn?sn.icon:"icons/icon-192.png";if(at)at.href=sn?sn.icon:"icons/apple-touch-icon.png";
+ document.querySelectorAll('meta[name="theme-color"][media*="light"]').forEach(function(m){m.content=sn?sn.theme:"#a8435c"});
+}
 function headHTML(){
- var t=tab==="hoy"?'<p class="eyebrow">'+esc(cap(dayLabel(T0())))+'</p><h1>Hola, Jessy</h1>'
+ var t=tab==="hoy"?'<p class="eyebrow">'+(curSeason?esc(curSeason.greet)+' · ':'')+esc(cap(dayLabel(T0())))+'</p><h1>Hola, Jessy'+(curSeason?curSeason.deco:'')+'</h1>'
   :'<p class="eyebrow">'+esc(studioName())+'</p><h1>'+({agenda:"Agenda",clientas:"Clientes",servicios:"Servicios",caja:"Ingresos"})[tab]+'</h1>';
  return '<div>'+t+'</div><button class="iconbtn" data-act="settings" aria-label="Ajustes">'+ic("gear")+'</button>';
 }
@@ -738,6 +776,7 @@ function quickHTML(){
 var TABS=[["hoy","Hoy","home"],["agenda","Agenda","cal"],["clientas","Clientes","users"],["servicios","Servicios","tag"],["caja","Ingresos","trend"]];
 var FABS={hoy:["Agendar","new-appt"],agenda:["Agendar","new-appt"],clientas:["Nuevo cliente","new-client"],servicios:["Nuevo servicio","new-svc"],caja:["Registrar","new-move"]};
 function render(){
+ applySeason();
  var views={hoy:vHoy,agenda:vAgenda,clientas:vClientas,servicios:vServicios,caja:vCaja};
  $("#head").innerHTML=headHTML();
  $("#view").innerHTML=views[tab]();
