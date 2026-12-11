@@ -1,5 +1,5 @@
 /* Jessy Studio: funciona sin conexión. Subí el número de versión cuando cambies la app. */
-var V = "studio-jessy-v19";
+var V = "studio-jessy-v20";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/season-navidad-180.png"];
 
 self.addEventListener("install", function (e) {
