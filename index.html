@@ -596,15 +596,15 @@ function seasonFor(dt){var m=dt.getMonth()+1,d=dt.getDate();for(var i=0;i<SEASON
 var curSeason=null,curFx="";
 function applySeason(){
  var q=(location.search.match(/[?&]tema=([a-z]+)/)||[])[1],sn=q==="ninguno"?null:(q?SEASONS.filter(function(x){return x.id===q})[0]:seasonFor(nowDate()));
- var bd=isBirthday();if(bd)sn=null;var fx=bd?"":(sn&&sn.fx)||"";if(fx==="confetti")fx="";
+ var bd=isBirthday();if(bd)sn=null;var fx=bd?"confetti":(sn&&sn.fx)||"";
  var id=(sn?sn.id:"")+(bd?"+bd":"");if(((curSeason?curSeason.id:"")+(curFx==="bd"?"+bd":""))===id)return;curSeason=sn||null;curFx=bd?"bd":"";
  var h=document.documentElement,b=document.body;
  if(sn){h.setAttribute("data-season",sn.id);b.classList.add("season-on");var gb=(SP[sn.id]||SP.navidad).b;b.style.setProperty("--gl1",gb[0]);b.style.setProperty("--gl2",gb[1])}
  else{h.removeAttribute("data-season");b.classList.remove("season-on");b.style.removeProperty("--gl1");b.style.removeProperty("--gl2")}
  var old=document.getElementById("snow");if(old)old.remove();
- if(fx){var w=document.createElement("div");w.id="snow";w.setAttribute("aria-hidden","true");var cols=["#e2487e","#f2b705","#39a56f","#4f8fe0","#8d3cc9","#f0791f"];for(var i=0;i<(fx==="snow"?22:26);i++){var f=document.createElement("i"),z=2+Math.random()*4;f.style.cssText="left:"+(Math.random()*100)+"%;animation-duration:"+(9+Math.random()*10)+"s;animation-delay:-"+(Math.random()*16)+"s;--dx:"+(Math.random()*60-30)+"px;opacity:"+(.5+Math.random()*.45);
+ if(fx){var w=document.createElement("div");w.id="snow";w.setAttribute("aria-hidden","true");var cols=["#e2487e","#f2b705","#39a56f","#4f8fe0","#8d3cc9","#f0791f"];var cf=fx==="confetti";if(cf)cols=sn&&sn.id==="anonuevo"?["#d9b24c","#c9ced9","#e8d9a8","#b7a266"]:["#e58aa8","#e6b85c","#8cc9a6","#9bb8e6","#b88ad9"];for(var i=0;i<(fx==="snow"?22:cf?11:26);i++){var f=document.createElement("i"),z=2+Math.random()*4;f.style.cssText="left:"+(Math.random()*100)+"%;animation-duration:"+((cf?16:9)+Math.random()*10)+"s;animation-delay:-"+(Math.random()*16)+"s;--dx:"+(Math.random()*60-30)+"px;opacity:"+(cf?.3+Math.random()*.3:.5+Math.random()*.45);
   if(fx==="snow"){f.style.width=f.style.height=z+"px"}
-  else if(fx==="confetti"){f.className="cf";f.style.width=(4+z)+"px";f.style.height=(6+z)+"px";f.style.background=cols[i%cols.length]}
+  else if(fx==="confetti"){f.className="cf";f.style.width=(2+z/3)+"px";f.style.height=(3+z/2)+"px";f.style.borderRadius="1px";f.style.boxShadow="none";f.style.background=cols[i%cols.length]}
   else{f.className="e";f.textContent=fx;f.style.fontSize=(11+Math.random()*10)+"px"}
   w.appendChild(f)}b.appendChild(w)}
  var ic=document.querySelector('link[rel="icon"]'),at=document.querySelector('link[rel="apple-touch-icon"]'),si=sn&&sn.icon;
